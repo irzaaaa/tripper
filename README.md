@@ -32,7 +32,7 @@ Run backend tests and the production build with `npm test` and `npm run build`. 
 
 1. Push the repository to GitHub. In Netlify, import that repository and choose its production branch. `netlify.toml` builds the React app into `dist` and routes `/api/*` to the Express function.
 2. Run `npm run db:setup` once through a private environment configured with the Supabase pooler URI. Netlify checks the schema at runtime and uses the existing Supabase project.
-3. Set the following variables in Netlify's environment settings. Put database settings, the Workers AI configuration and the Places key in the **Functions** scope. Put the Maps Embed key in the **Builds** scope and restrict its HTTP referrers to the site and any approved local origins.
+3. Set the following variables in Netlify's environment settings. On plans with scoped variables, put database settings, the Workers AI configuration and the Places key in **Functions**, and put the Maps Embed key in **Builds**. Use the default scope on plans without scope controls. Restrict the Maps Embed key's HTTP referrers to the site and any approved local origins.
 
 | Variable | What it enables |
 | --- | --- |

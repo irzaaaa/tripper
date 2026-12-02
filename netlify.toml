@@ -1,5 +1,5 @@
 [build]
-  command = "npm run build"
+  command = "npm run build && node server/publish-netlify-flags.js"
   publish = "dist"
 
 [build.environment]
@@ -10,14 +10,14 @@
   node_bundler = "esbuild"
 
 [functions.api]
-  external_node_modules = ["express", "flag-icons", "mongoose", "pg"]
-  included_files = ["node_modules/flag-icons/flags/4x3/*.svg"]
+  external_node_modules = ["express", "mongoose", "pg"]
 
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/api/:splat"
   status = 200
-  force = true
+  # Let the published flag files take precedence over the function rewrite.
+  force = false
 
 [[redirects]]
   from = "/*"
@@ -29,3 +29,10 @@
   [headers.values]
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Content-Type-Options = "nosniff"
+
+[[headers]]
+  for = "/api/features/flag/*"
+  [headers.values]
+    Content-Type = "image/svg+xml"
+    Cache-Control = "public, max-age=86400"
+    Cross-Origin-Resource-Policy = "cross-origin"
