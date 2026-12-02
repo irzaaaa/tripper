@@ -18,7 +18,7 @@ Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in your private setup environment if you 
 
 ### Move existing records
 
-Set both `MONGODB_URI` and `SUPABASE_DATABASE_URL` and run `npm run db:import` before `npm run db:setup`. This copies supported records, including accounts, trips, listings, requests, messages and reviews, into Supabase with their original IDs. Use an empty target when migrating an existing site. Keep both connection strings out of Git and build output.
+Set both `MONGODB_URI` and `SUPABASE_DATABASE_URL` and run `npm run db:import`. This copies supported records, including accounts, trips, listings, requests, messages and reviews, into Supabase with their original IDs. Use an empty target when migrating an existing site. The import reuses the existing schema when present and preserves records from earlier runs. Keep both connection strings out of Git and build output.
 
 ## What to test
 
@@ -32,13 +32,16 @@ Run backend tests and the production build with `npm test` and `npm run build`. 
 
 1. Push the repository to GitHub. In Netlify, import that repository and choose its production branch. `netlify.toml` builds the React app into `dist` and routes `/api/*` to the Express function.
 2. Run `npm run db:setup` once through a private environment configured with the Supabase pooler URI. Netlify checks the schema at runtime and uses the existing Supabase project.
-3. Set the following variables in Netlify's environment settings. Put the database URI, Cloudflare token and Places key in the **Functions** scope. Put the Maps Embed key in the **Builds** scope and restrict its HTTP referrers to the site and any approved local origins.
+3. Set the following variables in Netlify's environment settings. Put database settings, the Workers AI configuration and the Places key in the **Functions** scope. Put the Maps Embed key in the **Builds** scope and restrict its HTTP referrers to the site and any approved local origins.
 
 | Variable | What it enables |
 | --- | --- |
 | `SUPABASE_DATABASE_URL` | Private Supabase PostgreSQL transaction pooler URI |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account hosting Workers AI |
-| `CLOUDFLARE_AI_TOKEN` | Account-scoped token with Workers AI access |
+| `SUPABASE_DATABASE_CA` | Supabase CA certificate in PEM format for pooler TLS verification when needed |
+| `CLOUDFLARE_AI_WORKER_URL` | HTTPS URL of the Tripper Workers AI bridge |
+| `CLOUDFLARE_AI_WORKER_SECRET` | Private secret shared with the Worker |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID for the alternative direct REST integration |
+| `CLOUDFLARE_AI_TOKEN` | Account-scoped Workers AI token for direct REST access |
 | `CLOUDFLARE_AI_MODEL` | Optional Workers AI model override |
 | `GOOGLE_PLACES_API_KEY` | Server-only Google Places API (New) for attractions, recommendations and hotels |
 | `VITE_GOOGLE_MAPS_EMBED_KEY` | Public, referrer-restricted Google Maps Embed API key |
@@ -46,7 +49,7 @@ Run backend tests and the production build with `npm test` and `npm run build`. 
 
 4. Deploy and verify `/api/health`, sign-in, the planner, the travel assistant and the two-account Community workflow. After changing a build-scope key, trigger a fresh deploy.
 
-Cloudflare Workers AI runs server-side from the Netlify function. It needs no custom domain. If you later buy or provide a domain, add it in Netlify first and publish Netlify's DNS records in the Cloudflare zone. Leave those records DNS-only during domain and certificate validation. [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Netlify Express functions](https://docs.netlify.com/build/frameworks/framework-setup-guides/express/)
+Cloudflare Workers AI runs server-side from the Netlify function. It needs no custom domain. For the Worker deployment commands, see the [Workers AI bridge guide](cloudflare/README.md). If you later buy or provide a domain, add it in Netlify first and publish Netlify's DNS records in the Cloudflare zone. Leave those records DNS-only during domain and certificate validation. [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Netlify Express functions](https://docs.netlify.com/build/frameworks/framework-setup-guides/express/)
 
 Google Maps links can open directions without a key. Google Maps embeds and Places requests need the respective APIs enabled and keys in a Google Cloud project with billing configured. Booking.com handles availability, pricing and reservations.
 
