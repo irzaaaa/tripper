@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import express from "express";
 import helmet from "helmet";
 import { databaseReady } from "./setup.js";
@@ -13,10 +13,10 @@ import { travelHistory } from "./travel-history.js";
 import { feedback } from "./feedback.js";
 import { discovery } from "./discovery.js";
 
-const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-const index = fileURLToPath(new URL("../dist/index.html", import.meta.url));
+const dist = resolve("dist");
+const index = resolve(dist, "index.html");
 
-export function createApp() {
+export function createApp({ serveFrontend = true } = {}) {
   const app = express();
   app.disable("x-powered-by");
   if (process.env.TRUST_PROXY) {
@@ -71,7 +71,7 @@ export function createApp() {
   api.use((_request, response) => response.status(404).json({ message: "Endpoint could not be found." }));
   app.use("/api", api);
 
-  if (existsSync(index)) {
+  if (serveFrontend && existsSync(index)) {
     app.use(express.static(dist));
     app.get("/{*path}", (_request, response) => response.sendFile(index));
   }

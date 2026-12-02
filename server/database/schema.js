@@ -1,9 +1,10 @@
-﻿import { readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { postgresPool } from './postgres.js';
 import { documents } from './sql.js';
 
 export async function applySupabaseSchema() {
-  const source = await readFile(new URL('../../supabase/migrations/001_tripper.sql', import.meta.url), 'utf8');
+  const source = await readFile(resolve('supabase/migrations/001_tripper.sql'), 'utf8');
   await postgresPool().query(source.replace(/^\uFEFF/, ''));
 }
 

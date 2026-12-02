@@ -26,7 +26,7 @@ export async function handler(event, context) {
       throw error;
     });
     await ready;
-    handle ??= serverless(createApp());
+    handle ??= serverless(createApp({ serveFrontend: false }));
     const http = event.requestContext?.http;
     const normalized = {
       ...event,

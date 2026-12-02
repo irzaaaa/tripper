@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -8,7 +8,7 @@ import { countryCodes, normalizePlaceName } from './trip-destination.js';
 import { fail } from './http.js';
 
 export const destinationTools = Router();
-const require = createRequire(import.meta.url);
+const require = createRequire(join(process.env.LAMBDA_TASK_ROOT || process.cwd(), 'package.json'));
 const limit = rateLimit({
   windowMs: 60_000, limit: 20, message: { message: 'Too many lookups. Try again in a minute.' },
 });
