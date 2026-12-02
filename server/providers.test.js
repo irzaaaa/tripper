@@ -34,13 +34,10 @@ test('lookup and planner use Google places, and Workers AI stays on travel topic
       const latest = request.messages.at(-1).content;
       if (system.includes('Recommend named real attractions')) {
         suggestionCalls++;
-        const places = latest.includes('Dingle') ? [] : [
-          { name: 'Sligo Abbey', category: 'Culture' },
-          { name: 'Sligo abbey', category: 'Culture' },
-          { name: 'https://maps.example/invalid', category: 'Culture' },
-          { name: 'Doorly Park', category: 'Nature' },
+        const recommendations = latest.includes('Dingle') ? [] : [
+          'Sligo Abbey', 'Sligo abbey', 'https://maps.example/invalid', 'Doorly Park',
         ];
-        return Response.json({ choices: [{ message: { content: JSON.stringify({ places }) } }] });
+        return Response.json({ choices: [{ message: { content: JSON.stringify({ recommendations }) } }] });
       }
       const response = system.includes('pace of a trip') ? { stopsPerDay: 1, priority: 'Culture' }
         : system.includes('tip string') ? { tip: 'Group visits in the same neighbourhood.' }
