@@ -255,6 +255,7 @@ function ItineraryDay({ day, index, days, destination, editActivity, moveActivit
                 <label className="form-label" htmlFor={inputId + '-name'}>Activity <span className="visually-hidden">{activityLabel}</span></label>
                 <input id={inputId + '-name'} className="form-control" value={activity.name} placeholder="e.g. Visit the old town" maxLength={100} onChange={update('name')} required pattern=".*\S.*" />
                 {activity.name.trim() && <a className="planner-form-hint" href={mapSearch(activity.name + ', ' + destination, activity.location, activity.googlePlaceId)} target="_blank" rel="noreferrer">View in Google Maps</a>}
+                {activity.aiSuggested && <small className="d-block text-secondary">AI suggestion. Verify on Google Maps.</small>}
                 {activity.attributions?.map(item => <small className="d-block" key={item.provider}>{item.provider}</small>)}
               </div>
               <div>
@@ -442,7 +443,7 @@ function TripEditor({ id, destinationId, initialPlace, initialStyle, initialPlac
 
   function editActivity(index, key, field, value) {
     editDay(index, (activities) => activities.map((activity) => activity.key === key
-      ? { ...activity, [field]: value, ...(field === 'name' && { location: undefined, googlePlaceId: undefined, attributions: undefined }) }
+      ? { ...activity, [field]: value, ...(field === 'name' && { location: undefined, googlePlaceId: undefined, attributions: undefined, aiSuggested: undefined }) }
       : activity))
   }
 
@@ -571,7 +572,8 @@ function TripEditor({ id, destinationId, initialPlace, initialStyle, initialPlac
       const savedDays = trip ? days : dates.map(date => ({ date, activities: [] }))
       const schedule = savedDays.map((day) => ({
         date: day.date,
-        activities: day.activities.map(({ name, category, cost, time, location, googlePlaceId }) => ({ name: name.trim(), category, cost: Number(cost), time, location, googlePlaceId }))
+        activities: day.activities.map(({ name, category, cost, time, location, googlePlaceId, aiSuggested }) =>
+          ({ name: name.trim(), category, cost: Number(cost), time, location, googlePlaceId, aiSuggested }))
       }))
       const body = { ...request, costs, days: schedule }
       if (!user) { signInForDraft({ ...trip, ...body }); return }

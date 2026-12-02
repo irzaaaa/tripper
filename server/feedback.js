@@ -5,6 +5,7 @@ import { readUser, requireAdmin, requireUser } from './auth.js';
 import { fail, objectId, requestBody } from './http.js';
 import { SiteFeedback } from './models.js';
 import { feedbackCategories, feedbackFeatures, feedbackStatuses, surveyChoices } from './feedback-options.js';
+import { aiFeedbackSummary } from './travel-assistant.js';
 
 export const feedback = Router();
 const submitLimit = rateLimit({ windowMs: 15 * 60_000, limit: 8, message: { message: 'Too many submissions. Try again later.' } });
@@ -212,27 +213,6 @@ feedback.get('/analysis', requireUser, requireAdmin, analyzeLimit, async (req, r
     ? top.map(([name, count]) => name + ' was flagged in ' + count + ' submission' + (count === 1 ? '' : 's') + '.').join(' ') +
       ' ' + (problemActions[top[0][0]] || 'Walk through ' + top[0][0] + ' to reproduce the reported issues and review the relevant survey answers.')
     : 'No recurring issues were identified by the survey answers and complaint categories.';
-  const { CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN, CLOUDFLARE_AI_MODEL } = process.env;
-  if (data.total && CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_AI_TOKEN) {
-    try {
-      const response = await fetch('https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(CLOUDFLARE_ACCOUNT_ID) + '/ai/v1/chat/completions', {
-        method: 'POST', signal: AbortSignal.timeout(12000),
-        headers: { Authorization: 'Bearer ' + CLOUDFLARE_AI_TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: CLOUDFLARE_AI_MODEL || '@cf/meta/llama-3.1-8b-instruct-fast', max_tokens: 300,
-          messages: [
-            { role: 'system', content: 'Summarize recurring problems and suggest specific improvements using only these aggregate feedback statistics. State when evidence is limited. Use plain text.' },
-            { role: 'user', content: JSON.stringify(data) },
-          ],
-        }),
-      });
-      if (response.ok) {
-        const reply = (await response.json()).choices?.[0]?.message?.content;
-        if (typeof reply === 'string' && reply.trim()) return res.json({ mode: 'AI summary', summary: reply.trim() });
-      }
-    } catch {
-      // Summary remains available from local statistics.
-    }
-  }
-  res.json({ mode: 'Rule-based summary', summary });
+  const ai = await aiFeedbackSummary(data);
+  res.json(ai ? { mode: 'AI summary', summary: ai } : { mode: 'Rule-based summary', summary });
 });

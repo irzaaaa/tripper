@@ -119,12 +119,14 @@ trips.post("/generate", worldwideLimit, async (request, response) => {
   const [pace, results] = await Promise.all([
     aiTripPace({ destination: draft.destinationName, days: draft.days.length, travelers: draft.travelers, budget: draft.budget, preferences: draft.preferences }),
     curated ? null : itineraryActivities(draft.destinationName, draft.preferences, dailyBudget,
-      countryCodes.has(input.destinationCountryCode) ? input.destinationCountryCode : ''),
+      countryCodes.has(input.destinationCountryCode) ? input.destinationCountryCode : '', draft.days.length),
   ]);
   const source = results?.source || 'catalog';
-  const note = source === 'search'
-    ? 'This itinerary includes Google Maps searches for each activity. Open a search to choose a place and verify hours and costs.'
-    : 'Times are suggested. Verify opening hours, reservation requirements and admission costs.';
+  const notes = {
+    search: 'This itinerary includes Google Maps searches for each activity. Open a search to choose a place and verify hours and costs.',
+    ai: 'Cloudflare Workers AI suggested these places. Open each Google Maps link to verify the location, hours, costs and reservation requirements before you go.',
+  };
+  const note = notes[source] || 'Times are suggested. Verify opening hours, reservation requirements and admission costs.';
   if (results) destination.activities = results.activities;
   response.json({ trip: generateTrip(input, destination, pace ?? {}), note, source, aiPlanned: Boolean(pace) });
 });

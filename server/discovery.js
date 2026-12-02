@@ -1,10 +1,11 @@
 ﻿import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { categories, MAX_BUDGET } from './travel.js';
-import { countryCodes, normalizePlaceName } from './trip-destination.js';
+import { countryCodes } from './trip-destination.js';
 import { catalogPlaces } from './places-catalog.js';
 import { googleAttractions, googleDestinations, googleMapsSearch, googleSavedPlace,
   hasGooglePlaces, placeSearchTheme, validGooglePlaceId } from './google-places.js';
+import { aiTripPlaces } from './travel-assistant.js';
 export { aiTip } from './travel-assistant.js';
 
 export const discovery = Router();
@@ -53,7 +54,7 @@ async function discoverPlaces(name, category, budget, countryCode) {
   return { places, source: places.length ? 'catalog' : 'search' };
 }
 
-export async function itineraryActivities(name, preferences, dailyBudget, countryCode) {
+export async function itineraryActivities(name, preferences, dailyBudget, countryCode, days = 1) {
   const requested = [...new Set(preferences.filter(item => categories.includes(item)))];
   const primary = requested[0] ?? '';
   const result = await discoverPlaces(name, primary, dailyBudget, countryCode);
@@ -66,6 +67,8 @@ export async function itineraryActivities(name, preferences, dailyBudget, countr
       })),
     };
   }
+  const suggestions = await aiTripPlaces({ destination: name, days, dailyBudget, preferences: requested });
+  if (suggestions.length) return { source: 'ai', activities: suggestions };
   const interests = [...new Set([...requested, 'Culture', 'Nature', 'Food', 'Relaxation'])];
   return {
     source: 'search',

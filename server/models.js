@@ -49,6 +49,7 @@ const tripActivitySchema = new Schema({
   cost: { type: Number, required: true },
   time: { type: String, default: "" },
   googlePlaceId: { type: String, default: "" },
+  aiSuggested: Boolean,
   location: { type: new Schema({ lat: Number, lon: Number }, { _id: false }), default: undefined },
 }, { _id: false });
 

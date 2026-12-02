@@ -180,6 +180,7 @@ function scheduledActivity(value) {
     cost: money(activity.cost, 'Activity cost', MAX_TRIP_COST),
     time,
     ...(googlePlaceId ? { googlePlaceId } : location && { location }),
+    ...(activity.aiSuggested === true && !googlePlaceId && { aiSuggested: true }),
   };
 }
 
@@ -287,6 +288,7 @@ export function generateTrip(value, destination, options = {}) {
       cost: activityCost / 100,
       time: times[mapped ? day.activities.length : Math.floor(scheduled / days.length)],
       ...(activity.googlePlaceId && { googlePlaceId: activity.googlePlaceId }),
+      ...(activity.aiSuggested && { aiSuggested: true }),
       ...(activity.attributions?.length && { attributions: activity.attributions }),
       ...(Number.isFinite(activity.location?.lat) && Number.isFinite(activity.location?.lon) && { location: activity.location }),
     });

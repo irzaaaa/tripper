@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import worker from '../cloudflare/worker.js';
-import { aiTripPace, travelChat, workersAIAvailable } from './travel-assistant.js';
+import { aiFeedbackSummary, aiTripPace, travelChat, workersAIAvailable } from './travel-assistant.js';
 
 const origin = 'https://tripper-ai.test.workers.dev';
 const sharedSecret = 'temporary-only-shared-secret-for-worker-tests';
@@ -76,7 +76,15 @@ test('the Tripper server uses the Worker with no REST credential and keeps the c
       AI: { run: async (_model, input) => {
         calls++;
         assert.equal(input.response_format.type, 'json_object');
-        const pace = input.messages[0].content.includes('pace of a trip');
+        const system = input.messages[0].content;
+        if (system.includes('aggregate Tripper survey statistics')) {
+          assert.deepEqual(JSON.parse(input.messages[1].content), {
+            total: 1, average: 5, pending: 0, resolved: 1, problems: [],
+            appreciated: [{ name: 'Map quality', count: 1, average: 5 }],
+          });
+          return { response: { summary: 'There is one survey response.' } };
+        }
+        const pace = system.includes('pace of a trip');
         return { response: JSON.stringify(pace ? { stopsPerDay: 2, priority: 'Food' }
           : { scope: 'travel', reply: 'Visit museums in Dublin.', mapQuery: 'Dublin museums' }) };
       } },
@@ -92,10 +100,16 @@ test('the Tripper server uses the Worker with no REST credential and keeps the c
     assert.deepEqual(await aiTripPace({ destination: 'Dublin', days: 2, travelers: 1, budget: 20000, preferences: ['Food'] }),
       { stopsPerDay: 2, priority: 'Food' });
     assert.equal(calls, 2);
+    assert.equal(await aiFeedbackSummary({
+      total: 1, average: 5, pending: 0, resolved: 1, problems: [],
+      appreciated: [{ name: 'Map quality', count: 1, average: 5, email: 'private@example.test' }],
+      entries: [{ email: 'private@example.test', userName: 'Private user' }],
+    }), 'There is one survey response.');
+    assert.equal(calls, 3);
     process.env.CLOUDFLARE_AI_WORKER_URL = 'http://tripper-ai.test.workers.dev';
     assert.equal(workersAIAvailable(), false);
     await assert.rejects(() => travelChat([{ role: 'user', content: 'What to do in Dublin?' }]), /not configured/);
-    assert.equal(calls, 2);
+    assert.equal(calls, 3);
   } finally {
     globalThis.fetch = originalFetch;
     restore(original);
