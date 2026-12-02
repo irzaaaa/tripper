@@ -1,0 +1,34 @@
+﻿services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      HOST: 0.0.0.0
+      NODE_ENV: development
+      CLOUDFLARE_ACCOUNT_ID: "${CLOUDFLARE_ACCOUNT_ID:-}"
+      CLOUDFLARE_AI_TOKEN: "${CLOUDFLARE_AI_TOKEN:-}"
+      CLOUDFLARE_AI_MODEL: "${CLOUDFLARE_AI_MODEL:-@cf/meta/llama-3.1-8b-instruct-fast}"
+      GOOGLE_PLACES_API_KEY: "${GOOGLE_PLACES_API_KEY:-}"
+      COOKIE_SECURE: "false"
+      MONGODB_URI: mongodb://database:27017/tripcraft
+      ADMIN_NAME: ${ADMIN_NAME:-Tripper Admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      database:
+        condition: service_healthy
+  database:
+    image: mongo:8.0
+    volumes:
+      - tripcraft-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  tripcraft-data:
+

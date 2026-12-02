@@ -1,0 +1,43 @@
+{
+  "name": "tripper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "node --watch server/index.js",
+    "dev:web": "vite --configLoader runner",
+    "build": "vite build --configLoader runner",
+    "start": "node server/index.js",
+    "test": "node --test server/*.test.js",
+    "db:setup": "node server/database/prepare.js",
+    "db:import": "node server/database/import-mongo.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "bootstrap": "^5.3.8",
+    "d3-geo": "^3.1.2",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "flag-icons": "^7.6.0",
+    "helmet": "^8.1.0",
+    "lucide-react": "^0.577.0",
+    "mongoose": "^8.23.0",
+    "pg": "^8.23.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.9.5",
+    "serverless-http": "^4.0.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.1.0",
+    "concurrently": "^9.2.1",
+    "vite": "^7.3.1"
+  }
+}
