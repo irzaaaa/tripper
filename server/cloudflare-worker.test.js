@@ -85,8 +85,15 @@ test('the Tripper server uses the Worker with no REST credential and keeps the c
           return { response: { summary: 'There is one survey response.' } };
         }
         const pace = system.includes('pace of a trip');
+        const question = input.messages.at(-1).content;
+        if (question === 'Who walked on the Moon first?') {
+          return { response: { scope: ['outside'], reply: ['Discard this answer.'] } };
+        }
+        if (question === 'Malformed answer') {
+          return { response: { scope: ['travel', 'outside'], reply: 'Discard this answer.' } };
+        }
         return { response: JSON.stringify(pace ? { stopsPerDay: 2, priority: 'Food' }
-          : { scope: 'travel', reply: 'Visit museums in Dublin.', mapQuery: 'Dublin museums' }) };
+          : { scope: ['travel'], reply: ['Visit museums in Dublin.', 'Explore the city centre.'], mapQuery: 'Dublin museums' }) };
       } },
     });
   };
@@ -95,21 +102,25 @@ test('the Tripper server uses the Worker with no REST credential and keeps the c
     assert.equal((await travelChat([{ role: 'user', content: 'How to make brownies' }])).mode, 'redirect');
     assert.equal(calls, 0);
     assert.deepEqual(await travelChat([{ role: 'user', content: 'What to do in Dublin?' }]), {
-      mode: 'ai', reply: 'Visit museums in Dublin.', mapQuery: 'Dublin museums',
+      mode: 'ai', reply: 'Visit museums in Dublin.\nExplore the city centre.', mapQuery: 'Dublin museums',
     });
+    const outside = await travelChat([{ role: 'user', content: 'Who walked on the Moon first?' }]);
+    assert.equal(outside.mode, 'redirect');
+    assert.doesNotMatch(outside.reply, /Discard/);
+    await assert.rejects(() => travelChat([{ role: 'user', content: 'Malformed answer' }]), /invalid response/);
     assert.deepEqual(await aiTripPace({ destination: 'Dublin', days: 2, travelers: 1, budget: 20000, preferences: ['Food'] }),
       { stopsPerDay: 2, priority: 'Food' });
-    assert.equal(calls, 2);
+    assert.equal(calls, 4);
     assert.equal(await aiFeedbackSummary({
       total: 1, average: 5, pending: 0, resolved: 1, problems: [],
       appreciated: [{ name: 'Map quality', count: 1, average: 5, email: 'private@example.test' }],
       entries: [{ email: 'private@example.test', userName: 'Private user' }],
     }), 'There is one survey response.');
-    assert.equal(calls, 3);
+    assert.equal(calls, 5);
     process.env.CLOUDFLARE_AI_WORKER_URL = 'http://tripper-ai.test.workers.dev';
     assert.equal(workersAIAvailable(), false);
     await assert.rejects(() => travelChat([{ role: 'user', content: 'What to do in Dublin?' }]), /not configured/);
-    assert.equal(calls, 3);
+    assert.equal(calls, 5);
   } finally {
     globalThis.fetch = originalFetch;
     restore(original);
